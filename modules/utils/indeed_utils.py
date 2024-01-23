@@ -3,7 +3,7 @@ from selenium import webdriver
 from bs4 import BeautifulSoup
 
 from ..models.job import Job
-from .indeed.job_info import get_job_info
+from .indeed.job_info import get_job_info, get_job_page_details
 from .indeed.job_filters import filter_jobs, filter_easy_apply
 
 
@@ -46,7 +46,7 @@ def get_next_page(soup):
 def get_page_html(browser, url):
     browser.get(url)
 
-    time.sleep(3)
+    time.sleep(1)  # Possibly change to 3 instead
 
     html = browser.page_source
     soup = BeautifulSoup(html, "html.parser")
@@ -93,7 +93,41 @@ def get_all_jobs(location, log=False):
     return filtered, all_easy_apply, all_jobs
 
 
-def main(location):
+def get_all_job_pages(jobs: list[Job]):
+    all_html = []
+    browser = webdriver.Chrome()
+    url = ""
+
+    for job in jobs:
+        url = job.link
+        print(f"{url}")
+        soup = get_page_html(browser, url)
+        all_html.append(soup)
+
+    browser.close()
+    print("")
+    return all_html
+
+
+def get_job_details(jobs: list[Job], logs=False):
+    start_time = time.time()
+    print("Getting Individual Details")
+    all_html = get_all_job_pages(jobs)
+
+    for html, job in zip(all_html, jobs):
+        title, desc, price = get_job_page_details(html)
+        job.desc = desc
+        if price != None:
+            job.price = price
+
+    if logs:
+        print("")
+        print(f"Time: {time.time() - start_time}s")
+        print("")
+    return jobs
+
+
+def cli_get_job_cards(location):
     if len(location) == 0:
         location = "Buffalo NY"
     print("")
@@ -101,11 +135,6 @@ def main(location):
     start_time = time.time()
 
     all_jobs, all_easy_apply, all_cards = get_all_jobs(location)
-
-    for job in all_jobs:
-        print_job(job)
-
-    print("----- Easy Appliable -----\n")
 
     for job in all_easy_apply:
         print_job(job)
@@ -117,6 +146,8 @@ def main(location):
     )
     print("")
 
+    return all_easy_apply
+
 
 if __name__ == "__main__":
     try:
@@ -125,6 +156,8 @@ if __name__ == "__main__":
             location = input("Enter Location or Press Enter:\n")
             if location.lower().strip() == "exit":
                 break
-            main(location)
+            easy_apply = cli_get_job_cards(location)
+            get_job_details(easy_apply)
+
     except KeyboardInterrupt:
         pass

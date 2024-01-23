@@ -76,6 +76,11 @@ def filter_jobs(jobs: list[Job], log=False) -> list[Job]:
                 print(f"Skipping: {job.title} {job.price}")
             continue
 
+        if includes_keywords(job.title, ["Electrical Engineer"]):
+            if log:
+                print(f"Skipping: {job.title}")
+            continue
+
         filtered.append(job)
 
     if log:

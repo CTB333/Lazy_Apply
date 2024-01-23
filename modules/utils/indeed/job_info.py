@@ -53,3 +53,19 @@ def get_job_info(card):
         job_easy_apply != None,
         job_link,
     )
+
+
+def get_job_page_details(html):
+    price = None
+    title = html.find(
+        "h1", {"data-testid": "jobsearch-JobInfoHeader-title"}
+    ).text.strip()
+    desc = html.find("div", {"id": "jobDescriptionText"}).text.strip()
+
+    salary_div = html.find("div", {"id": "salaryInfoAndJobType"})
+    span = salary_div.span
+
+    if span != None:
+        price = span.text.strip()
+
+    return (title, desc, price)
